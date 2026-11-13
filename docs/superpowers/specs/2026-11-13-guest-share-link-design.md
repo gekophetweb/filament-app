@@ -1,6 +1,6 @@
 # Guest mode: share link requests and suggestions in the app
 
-Date: 2026-11-13. Status: draft for approval.
+Date: 2026-11-13. Status: waiting for the owner's approval.
 
 ## Why
 
@@ -11,7 +11,7 @@ share link) install the app themselves and use it to send print requests and sug
 ## Goals
 
 - A guest can, on native screens, do everything the share page (`/share/{token}`) lets them do:
-  - sign in with an emailed code (and SSO, see open question 1)
+  - sign in with an emailed code or SSO
   - ask the owner for access when not on the requester list, and see whether that is pending or declined
   - send a print request: an STL from the phone or a link, up to 4 in-stock colours, notes
   - see the filament and cost estimate for a picked STL before sending
@@ -109,7 +109,7 @@ false), answers 404 everywhere, as on the web.
 | `POST /suggestions/{uuid}/messages` | guest, allowed | Body `body`. The guest's answer, as `SuggestionController::answer`. 201 with the message. |
 | `DELETE /suggestions/{uuid}` | guest, allowed | Only the guest's own. 204. |
 
-### SSO for the app (if open question 1 is answered "yes")
+### SSO for the app
 
 | Step | What happens |
 |---|---|
@@ -142,7 +142,7 @@ false), answers 404 everywhere, as on the web.
 - The app's screen layouts, following the existing Compose screens; the STL estimate as a Kotlin port of
   `stl-estimate.js`, using the settings from `GET /`.
 
-## Open questions for the owner
+## Decided by the owner
 
-1. **SSO in the app.** Without it, someone who is not on the list cannot sign in from the app (the code only
-   goes to allowed emails), so cannot ask for access there. Recommended: yes, as specified above.
+- **SSO in the app: yes.** Without it, someone who is not on the list cannot sign in from the app (the code only
+  goes to allowed emails), so cannot ask for access there. Built as in "SSO for the app" above.
