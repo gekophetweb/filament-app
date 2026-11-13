@@ -113,9 +113,12 @@ false), answers 404 everywhere, as on the web.
 
 | Step | What happens |
 |---|---|
-| App opens `GET /share/{token}/sign-in?app=1` in a Custom Tab | Starts the existing SSO round trip and remembers that it was for the app. |
-| SSO callback | Instead of returning to the share page, redirects to `filamentspools://share-sign-in?code=<one-time code>`; the code works once, for 2 minutes. |
-| `POST /api/v1/share/{token}/sso/exchange` | Body `code`, `device_name`. 201 with the same body as `/email-code/verify`, but `access` can be anything. |
+| App makes a random `code_verifier` (43–128 chars) and opens `GET /share/{token}/sign-in?app=1&code_challenge=<base64url(SHA-256(verifier)), no padding>` in a Custom Tab | Starts the existing SSO round trip and remembers that it was for the app, with the challenge. Without a valid challenge: redirect with `error=invalid_request`. |
+| SSO callback | Instead of returning to the share page, redirects to `filamentspools://share-sign-in?code=<one-time code>` (or `?error=failed` / `no_verified_email`); the code works once, for 2 minutes. |
+| `POST /api/v1/share/{token}/sso/exchange` | Body `code`, `code_verifier`, `device_name`. 201 with the same body as `/email-code/verify`, but `access` can be anything. A wrong verifier answers 422 and uses the code up. |
+
+PKCE (S256) was added after the final review: without it, another app that registers `filamentspools://`
+could catch the redirect and trade the code for the guest's token.
 
 ### Docs and tests
 
