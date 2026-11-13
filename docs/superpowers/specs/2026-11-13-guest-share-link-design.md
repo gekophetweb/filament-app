@@ -1,6 +1,6 @@
 # Guest mode: share link requests and suggestions in the app
 
-Date: 2026-11-13. Status: waiting for the owner's approval.
+Date: 2026-11-13. Status: approved by the owner.
 
 ## Why
 
