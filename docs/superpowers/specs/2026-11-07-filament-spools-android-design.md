@@ -92,7 +92,7 @@ is stored.
    - History list from `/events` (paged, loaded live; shows an offline message when unavailable).
 5. **Settings**
    - Server URL (editing it signs out after confirmation), user name, token type
-     (read-only / read-write), last sync time, **Sync now**, **Sign out** (deletes the
+     (read-only / read-write), last sync time, app version, **Sync now**, **Sign out** (deletes the
      local token and cache; the token stays valid on the server until revoked on the
      Devices page — the screen says so).
 
