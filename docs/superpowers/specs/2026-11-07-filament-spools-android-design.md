@@ -15,7 +15,7 @@ and what is running out. Secondary: browse the catalog and add spools.
 Success criteria:
 
 - Pair a phone by scanning the Devices-page QR code.
-- Home screen shows spools on the holder, products running out, and boxed spools, searchable.
+- Home screen shows one card per product with its boxed and on-spool counts, searchable.
 - Open / Used up / Add / Edit / Remove work against the API and update the screen immediately.
 - Lists still show (read-only) when the server is unreachable.
 
@@ -68,12 +68,15 @@ is stored.
    - On submit: `POST /pair` → store token → `GET /me` → first sync → Home.
    - Shows `expires_at` and warns when the code has expired.
 2. **Printer (home)**
-   - Search field that filters all sections locally (name, article number, color family).
-   - *On the holder*: `on_spool` spools as cards (color swatch from `color_hex`/`color_hex_2`,
-     name, line, location). Actions: **Used up** (confirm dialog), tap → detail.
-   - *Running out*: products with on_spool_count > 0 and boxed_count = 0 (same definition
-     as the API's `owned=running_out`), with a buy link when `buy_url` is set.
-   - *Boxed*: `boxed` spools. Actions: **Open** (one tap + snackbar), **Used up** (confirm).
+   - Search field that filters the list locally (name, article number, color family).
+   - One list sorted by product code, one card per product (changed 2026-12-26; replaces the
+     *On the holder*, *Running out* and *Boxed* sections): color swatch, name, line, code,
+     and the counts **Boxed** and **On spool**. Products with neither are not shown.
+   - **Open** (one tap + snackbar) opens the longest-boxed spool. **Used up** (confirm) uses up
+     the spool that has been on spool longest. Each is disabled when its count is 0.
+   - **−** / **+** next to Boxed correct the count: + adds one boxed spool, − removes the last
+     added one (DELETE, confirm; not counted as used).
+   - Tap a card → product detail, which lists the individual spools and has the buy link.
    - Pull to refresh = sync. Offline banner "Offline — last synced HH:MM" when the last
      sync failed on a network error.
 3. **Catalog**
@@ -165,7 +168,7 @@ with fakes and repositories with MockWebServer + in-memory Room.
   error mapping for 401/403 JSON/403 text/404/422/429/network; sync engine (pagination via
   `links.next`, deleted rows removed, cursor advances only on full success, first sync
   replaces the table).
-- **Room (Robolectric or instrumented, in-memory)**: on-holder, boxed, running-out and search
+- **Room (Robolectric or instrumented, in-memory)**: in-stock, running-out and search
   queries.
 - **ViewModel (fakes, Turbine)**: open/used-up state changes, read-only hides actions,
   offline banner, 401 → pairing.
@@ -180,4 +183,4 @@ with fakes and repositories with MockWebServer + in-memory Room.
   response is always a list; the Add spool form has a "Number of spools" field.
 - New event types `weighed` and `used` are labelled in the history.
 - Wording: "On the holder" is now "On spool" everywhere in the app.
-- Spool lists on the Printer screen are sorted by product code (article number).
+- Products on the Printer screen are sorted by product code (article number).

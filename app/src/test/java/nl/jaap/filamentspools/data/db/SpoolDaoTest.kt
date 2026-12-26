@@ -22,26 +22,18 @@ class SpoolDaoTest {
     fun close() = db.close()
 
     @Test
-    fun observeByStatusFiltersAndSearches() = runTest {
+    fun observeInStockFiltersAndSearches() = runTest {
         products.upsert(listOf(product(1, "Jade White", color = "white"), product(2, "Bambu Green", color = "green")))
-        spools.upsert(listOf(spool("a", 1, "boxed"), spool("b", 2, "boxed"), spool("c", 1, "on_spool")))
-
-        assertEquals(listOf("a"), spools.observeByStatus("boxed", "jade").first().map { it.spool.uuid })
-        assertEquals(2, spools.observeByStatus("boxed", "").first().size)
-        assertEquals(listOf("b"), spools.observeByStatus("boxed", "GREEN").first().map { it.spool.uuid })
-        assertEquals(listOf("c"), spools.observeByStatus("on_spool", "").first().map { it.spool.uuid })
-    }
-
-    @Test
-    fun newestChangeFirst() = runTest {
-        products.upsert(listOf(product(1)))
         spools.upsert(
             listOf(
-                spool("old", 1, updatedAt = "2026-10-01T00:00:00+00:00"),
-                spool("new", 1, updatedAt = "2026-11-01T00:00:00+00:00"),
+                spool("a", 1, "boxed"), spool("b", 2, "boxed"), spool("c", 1, "on_spool"),
+                spool("d", 1, "used_up"), spool("e", 2, "archived"),
             ),
         )
-        assertEquals(listOf("new", "old"), spools.observeByStatus("boxed", "").first().map { it.spool.uuid })
+
+        assertEquals(setOf("a", "b", "c"), spools.observeInStock("").first().map { it.spool.uuid }.toSet())
+        assertEquals(setOf("a", "c"), spools.observeInStock(" jade ").first().map { it.spool.uuid }.toSet())
+        assertEquals(listOf("b"), spools.observeInStock("GREEN").first().map { it.spool.uuid })
     }
 
     @Test
@@ -55,7 +47,7 @@ class SpoolDaoTest {
                 spool("unknown", 999),
             ),
         )
-        assertEquals(listOf("a", "b", "c", "unknown"), spools.observeByStatus("boxed", "").first().map { it.spool.uuid })
+        assertEquals(listOf("a", "b", "c", "unknown"), spools.observeInStock("").first().map { it.spool.uuid })
     }
 
     @Test

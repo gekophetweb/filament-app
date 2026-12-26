@@ -101,7 +101,7 @@ private fun NavHostController.switchTab(route: String) = navigate(route) {
 }
 
 // Route adapters: screens get navigation callbacks, not the controller.
-@Composable private fun PrinterRoute(nav: NavHostController) = PrinterScreen(onOpenSpool = { nav.navigate(Routes.spool(it)) })
+@Composable private fun PrinterRoute(nav: NavHostController) = PrinterScreen(onOpenProduct = { nav.navigate(Routes.product(it)) })
 @Composable private fun CatalogRoute(nav: NavHostController) = CatalogScreen(onOpenProduct = { nav.navigate(Routes.product(it)) })
 @Composable private fun ProductRoute(nav: NavHostController) =
     ProductScreen(onBack = { nav.popBackStack() }, onOpenSpool = { nav.navigate(Routes.spool(it)) })
