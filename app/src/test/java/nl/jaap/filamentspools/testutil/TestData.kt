@@ -33,7 +33,8 @@ fun spool(
     status: String = "boxed",
     updatedAt: String = "2026-11-01T09:30:00+00:00",
     purchasedAt: String? = "2026-10-02",
+    createdAt: String = "2026-10-02T18:12:40+00:00",
 ) = SpoolEntity(
     uuid = uuid, productId = productId, status = status, isRefill = false, purchasedAt = purchasedAt,
-    createdAt = "2026-10-02T18:12:40+00:00", updatedAt = updatedAt,
+    createdAt = createdAt, updatedAt = updatedAt,
 )

@@ -57,9 +57,6 @@ interface ProductDao {
     @Query(COUNTS + " WHERE p.id = :id GROUP BY p.id")
     fun observe(id: Long): Flow<ProductWithCounts?>
 
-    @Query(COUNTS + " GROUP BY p.id HAVING onSpool > 0 AND boxed = 0 ORDER BY p.articleNumber")
-    fun observeRunningOut(): Flow<List<ProductWithCounts>>
-
     @Query("SELECT DISTINCT material FROM products WHERE material IS NOT NULL ORDER BY material")
     fun distinctMaterials(): Flow<List<String>>
 
@@ -98,16 +95,16 @@ interface SpoolDao {
         upsert(spools)
     }
 
+    /** Your boxed and on-spool spools, sorted by product code; unknown products last. */
     @Transaction
     @Query(
         """SELECT s.* FROM spools s LEFT JOIN products p ON p.id = s.productId
-        WHERE s.status = :status AND """ + PRODUCT_SEARCH + """
+        WHERE s.status IN ('boxed', 'on_spool') AND """ + PRODUCT_SEARCH + """
         ORDER BY p.articleNumber IS NULL, p.articleNumber, s.updatedAt DESC""",
     )
-    fun observeByStatusRaw(status: String, q: String): Flow<List<SpoolWithProduct>>
+    fun observeInStockRaw(q: String): Flow<List<SpoolWithProduct>>
 
-    fun observeByStatus(status: String, q: String): Flow<List<SpoolWithProduct>> =
-        observeByStatusRaw(status, q.trim())
+    fun observeInStock(q: String): Flow<List<SpoolWithProduct>> = observeInStockRaw(q.trim())
 
     @Transaction
     @Query("SELECT * FROM spools WHERE uuid = :uuid")
