@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The web app's logo (public/images/logo.svg, a 64x64 box) without its rounded square,
+     scaled 1.08x and centred so the filament end stays inside the 66dp safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="1.08"
+        android:scaleY="1.08"
+        android:translateX="19.44"
+        android:translateY="19.44">
+        <!-- spool flange -->
+        <path
+            android:fillColor="#E7E5E4"
+            android:pathData="M6,32a21,21 0 1,0 42,0a21,21 0 1,0 -42,0z" />
+        <!-- wound filament -->
+        <path
+            android:fillColor="#10B981"
+            android:pathData="M10,32a17,17 0 1,0 34,0a17,17 0 1,0 -34,0z" />
+        <path
+            android:strokeColor="#047857"
+            android:strokeWidth="1.2"
+            android:pathData="M13.4,32a13.6,13.6 0 1,0 27.2,0a13.6,13.6 0 1,0 -27.2,0z" />
+        <path
+            android:strokeColor="#047857"
+            android:strokeWidth="1.2"
+            android:pathData="M16.6,32a10.4,10.4 0 1,0 20.8,0a10.4,10.4 0 1,0 -20.8,0z" />
+        <!-- hub -->
+        <path
+            android:fillColor="#E7E5E4"
+            android:pathData="M20,32a7,7 0 1,0 14,0a7,7 0 1,0 -14,0z" />
+        <path
+            android:fillColor="#1C1917"
+            android:pathData="M24.2,32a2.8,2.8 0 1,0 5.6,0a2.8,2.8 0 1,0 -5.6,0z" />
+        <!-- loose end: dark outline, then the strand -->
+        <path
+            android:strokeColor="#1C1917"
+            android:strokeWidth="5.6"
+            android:strokeLineCap="round"
+            android:pathData="M35,16.6H43C50,16.6 54.4,21 54.4,28V47" />
+        <path
+            android:strokeColor="#10B981"
+            android:strokeWidth="3.2"
+            android:strokeLineCap="round"
+            android:pathData="M27,16.6H43C50,16.6 54.4,21 54.4,28V47" />
+    </group>
+</vector>

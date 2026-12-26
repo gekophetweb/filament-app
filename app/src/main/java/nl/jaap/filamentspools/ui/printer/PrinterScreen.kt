@@ -11,17 +11,17 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -41,23 +41,20 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import nl.jaap.filamentspools.data.db.ProductWithCounts
-import nl.jaap.filamentspools.data.db.SpoolWithProduct
 import nl.jaap.filamentspools.ui.common.Swatch
 import nl.jaap.filamentspools.ui.common.formatLocal
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun PrinterScreen(onOpenSpool: (String) -> Unit, vm: PrinterViewModel = hiltViewModel()) {
+fun PrinterScreen(onOpenProduct: (Long) -> Unit, vm: PrinterViewModel = hiltViewModel()) {
     val state by vm.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
-    var confirmUseUp by remember { mutableStateOf<SpoolWithProduct?>(null) }
-    val uri = LocalUriHandler.current
+    var confirmUseUp by remember { mutableStateOf<PrinterProduct?>(null) }
+    var confirmRemove by remember { mutableStateOf<PrinterProduct?>(null) }
 
     LaunchedEffect(vm) { vm.messages.collect { snackbar.showSnackbar(it) } }
 
@@ -82,40 +79,31 @@ fun PrinterScreen(onOpenSpool: (String) -> Unit, vm: PrinterViewModel = hiltView
                 state.offlineSince?.let { at ->
                     item { Banner("Offline — last synced " + formatLocal(at, "HH:mm")) }
                 }
-                if (state.offlineSince == null && state.neverSynced && !state.refreshing && state.syncError == null &&
-                    state.onHolder.isEmpty() && state.boxed.isEmpty()
-                ) {
-                    item { Banner("Not synced yet — pull down to refresh") }
-                }
+                val notSynced = state.offlineSince == null && state.neverSynced && !state.refreshing &&
+                    state.syncError == null && state.products.isEmpty()
+                if (notSynced) item { Banner("Not synced yet — pull down to refresh") }
                 state.syncError?.let { item { Banner("Sync failed: $it") } }
 
-                section("On spool", state.onHolder, empty = "Nothing on spool") { row ->
-                    SpoolCard(row, onClick = { onOpenSpool(row.spool.uuid) }) {
-                        if (state.canWrite) {
-                            OutlinedButton(onClick = { confirmUseUp = row }, enabled = row.spool.uuid !in state.busyUuids) {
-                                Text("Used up")
-                            }
-                        }
+                if (state.products.isEmpty() && !notSynced) {
+                    item {
+                        Text(
+                            if (state.query.isBlank()) "No spools" else "No spools match your search",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 }
-
-                if (state.runningOut.isNotEmpty()) {
-                    item { SectionTitle("Running out") }
-                    items(state.runningOut, key = { "out-" + it.product.id }) { p ->
-                        RunningOutCard(p, onBuy = p.product.buyUrl?.let { url -> { uri.openUri(url) } })
-                    }
-                }
-
-                section("Boxed", state.boxed, empty = "No boxed spools") { row ->
-                    SpoolCard(row, onClick = { onOpenSpool(row.spool.uuid) }) {
-                        if (state.canWrite) {
-                            val busy = row.spool.uuid in state.busyUuids
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                TextButton(onClick = { confirmUseUp = row }, enabled = !busy) { Text("Used up") }
-                                Button(onClick = { vm.open(row.spool.uuid) }, enabled = !busy) { Text("Open") }
-                            }
-                        }
-                    }
+                items(state.products, key = { it.productId }) { row ->
+                    ProductCard(
+                        row,
+                        canWrite = state.canWrite,
+                        busy = row.productId in state.busyProducts,
+                        onClick = { onOpenProduct(row.productId) },
+                        onOpen = { vm.open(row) },
+                        onUseUp = { confirmUseUp = row },
+                        onAddBoxed = { vm.addBoxed(row) },
+                        onRemoveBoxed = { confirmRemove = row },
+                    )
                 }
             }
         }
@@ -125,29 +113,24 @@ fun PrinterScreen(onOpenSpool: (String) -> Unit, vm: PrinterViewModel = hiltView
         AlertDialog(
             onDismissRequest = { confirmUseUp = null },
             title = { Text("Mark used up?") },
-            text = { Text("${row.product?.articleName ?: "This spool"} will count as used in the usage graphs.") },
-            confirmButton = { TextButton(onClick = { vm.useUp(row.spool.uuid); confirmUseUp = null }) { Text("Used up") } },
+            text = { Text("One spool of ${row.name} will count as used in the usage graphs.") },
+            confirmButton = { TextButton(onClick = { vm.useUp(row); confirmUseUp = null }) { Text("Used up") } },
             dismissButton = { TextButton(onClick = { confirmUseUp = null }) { Text("Cancel") } },
+        )
+    }
+
+    confirmRemove?.let { row ->
+        AlertDialog(
+            onDismissRequest = { confirmRemove = null },
+            title = { Text("Remove a boxed spool?") },
+            text = { Text("Removes the last added boxed spool of ${row.name}. Use this for mistakes or spools sold/given away — it is not counted as used.") },
+            confirmButton = { TextButton(onClick = { vm.removeBoxed(row); confirmRemove = null }) { Text("Remove") } },
+            dismissButton = { TextButton(onClick = { confirmRemove = null }) { Text("Cancel") } },
         )
     }
 }
 
-private fun LazyListScope.section(
-    title: String,
-    rows: List<SpoolWithProduct>,
-    empty: String,
-    card: @Composable (SpoolWithProduct) -> Unit,
-) {
-    item { SectionTitle(title) }
-    if (rows.isEmpty()) {
-        item { Text(empty, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-    }
-    items(rows, key = { title + it.spool.uuid }) { card(it) }
-}
-
-@Composable
-private fun SectionTitle(text: String) =
-    Text(text, style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+private val PrinterProduct.name: String get() = product?.articleName ?: "Unknown product"
 
 @Composable
 private fun Banner(text: String) {
@@ -157,37 +140,58 @@ private fun Banner(text: String) {
 }
 
 @Composable
-fun SpoolCard(row: SpoolWithProduct, onClick: () -> Unit, actions: @Composable () -> Unit) {
+private fun ProductCard(
+    row: PrinterProduct,
+    canWrite: Boolean,
+    busy: Boolean,
+    onClick: () -> Unit,
+    onOpen: () -> Unit,
+    onUseUp: () -> Unit,
+    onAddBoxed: () -> Unit,
+    onRemoveBoxed: () -> Unit,
+) {
     val p = row.product
     Card(Modifier.fillMaxWidth().clickable(onClick = onClick)) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Swatch(p?.colorHex, p?.colorHex2)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(p?.articleName ?: "Unknown product", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    listOfNotNull(p?.line, p?.articleNumber, if (row.spool.isRefill) "refill" else null).joinToString(" · "),
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Swatch(p?.colorHex, p?.colorHex2)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(row.name, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    Text(
+                        listOfNotNull(p?.line, p?.articleNumber).joinToString(" · "),
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
-            actions()
-        }
-    }
-}
-
-@Composable
-private fun RunningOutCard(p: ProductWithCounts, onBuy: (() -> Unit)?) {
-    Card(Modifier.fillMaxWidth()) {
-        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Swatch(p.product.colorHex, p.product.colorHex2)
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Text(p.product.articleName, style = MaterialTheme.typography.titleSmall)
-                Text("${p.onSpool} on spool, none boxed", style = MaterialTheme.typography.bodySmall)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("Boxed", style = MaterialTheme.typography.bodyMedium)
+                if (canWrite) {
+                    IconButton(onClick = onRemoveBoxed, enabled = !busy && row.boxed > 0) {
+                        Icon(Icons.Filled.Remove, contentDescription = "Remove a boxed spool")
+                    }
+                } else {
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text("${row.boxed}", style = MaterialTheme.typography.titleMedium)
+                if (canWrite) {
+                    IconButton(onClick = onAddBoxed, enabled = !busy) {
+                        Icon(Icons.Filled.Add, contentDescription = "Add a boxed spool")
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Text("On spool", style = MaterialTheme.typography.bodyMedium)
+                Spacer(Modifier.width(8.dp))
+                Text("${row.onSpool}", style = MaterialTheme.typography.titleMedium)
             }
-            if (onBuy != null) FilledTonalButton(onClick = onBuy) { Text("Buy") }
+            if (canWrite) {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)) {
+                    OutlinedButton(onClick = onUseUp, enabled = !busy && row.onSpool > 0) { Text("Used up") }
+                    Button(onClick = onOpen, enabled = !busy && row.boxed > 0) { Text("Open") }
+                }
+            }
         }
     }
 }

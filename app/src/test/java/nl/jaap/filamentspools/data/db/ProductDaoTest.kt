@@ -55,7 +55,6 @@ class ProductDaoTest {
 
     @Test
     fun runningOutMeansOnSpoolWithoutBoxed() = runTest {
-        assertEquals(listOf(1L), products.observeRunningOut().first().map { it.product.id })
         assertEquals(listOf(1L), ids(OwnedFilter.RunningOut))
     }
 

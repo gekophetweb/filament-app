@@ -6,3 +6,8 @@ local.properties
 .kotlin/
 captures/
 .superpowers/
+
+# Release signing secrets
+keystore.properties
+*.jks
+*.keystore
