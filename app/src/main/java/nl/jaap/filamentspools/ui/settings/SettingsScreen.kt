@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import nl.jaap.filamentspools.BuildConfig
 import nl.jaap.filamentspools.ui.common.formatLocal
 
 private enum class Confirm { SignOut, ChangeServer }
@@ -55,6 +56,7 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
             state.syncError?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 16.dp))
             }
+            ListItem(headlineContent = { Text("App version") }, supportingContent = { Text(BuildConfig.VERSION_NAME) })
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Button(onClick = vm::syncNow, enabled = !state.syncing, modifier = Modifier.fillMaxWidth()) {
                     Text("Sync now")
